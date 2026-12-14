@@ -1,0 +1,76 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+)
+
+func main() {
+	var n, k int
+	fmt.Scan(&n, &k)
+
+	x := make([]float64, n)
+	for i := 0; i < n; i++ {
+		fmt.Scan(&x[i])
+	}
+
+	neighbors := make([][]int, n)
+	for {
+		var u, v int
+		if _, err := fmt.Scan(&u, &v); err != nil {
+			break
+		}
+		neighbors[u] = append(neighbors[u], v)
+		neighbors[v] = append(neighbors[v], u)
+	}
+
+	hasEdges := false
+	for i := 0; i < n; i++ {
+		if len(neighbors[i]) > 0 {
+			hasEdges = true
+		}
+	}
+	if !hasEdges {
+		for i := 0; i < n; i++ {
+			for j := 0; j < n; j++ {
+				if i != j {
+					neighbors[i] = append(neighbors[i], j)
+				}
+			}
+		}
+	}
+
+	for t := 0; t < k; t++ {
+		i := rand.Intn(n)
+		if len(neighbors[i]) == 0 {
+			continue
+		}
+		j := neighbors[i][rand.Intn(len(neighbors[i]))]
+
+		avg := (x[i] + x[j]) / 2
+		x[i] = avg
+		x[j] = avg
+	}
+
+
+	same := true
+	for i := 1; i < n; i++ {
+		if math.Abs(x[i]-x[0]) >= 0.00005 {
+			same = false
+			break
+		}
+	}
+
+	if same {
+		fmt.Printf("All of them same are same valori: %.4f\n", x[0])
+	} else {
+		for i := 0; i < n; i++ {
+			if i > 0 {
+				fmt.Print(" ")
+			}
+			fmt.Printf("%.4f", x[i])
+		}
+		fmt.Println()
+	}
+}
