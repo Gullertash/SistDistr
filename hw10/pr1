@@ -1,0 +1,107 @@
+package main
+
+import (
+	"fmt"
+	"math/rand"
+)
+
+type Message struct {
+	From int
+}
+
+const (
+	sendPhase    = 1
+	receivePhase = 2
+)
+
+type Node struct {
+	id        int
+	infected  bool
+	neighbors []int
+	inbox     chan Message
+	cmd       chan int
+}
+
+func main() {
+	var n, m, s int
+	fmt.Scan(&n, &m, &s)
+
+	nodes := make([]*Node, n)
+	for i := 0; i < n; i++ {
+		nodes[i] = &Node{
+			id:    i,
+			inbox: make(chan Message, n), 
+			cmd:   make(chan int),
+		}
+	}
+	nodes[s].infected = true
+
+	for i := 0; i < m; i++ {
+		var u, v int
+		fmt.Scan(&u, &v)
+		nodes[u].neighbors = append(nodes[u].neighbors, v)
+		nodes[v].neighbors = append(nodes[v].neighbors, u)
+	}
+
+	done := make(chan int)
+
+	// Her düğüm bir goroutine
+	for _, node := range nodes {
+		go func(nd *Node) {
+			for c := range nd.cmd {
+				result := 0
+				if c == sendPhase {
+					
+					if nd.infected && len(nd.neighbors) > 0 {
+						j := nd.neighbors[rand.Intn(len(nd.neighbors))]
+						nodes[j].inbox <- Message{From: nd.id}
+						result = 1 // 1 mesaj gönderildi
+					}
+				} else {
+				
+				loop:
+					for {
+						select {
+						case <-nd.inbox:
+							nd.infected = true
+						default:
+							break loop
+						}
+					}
+					if nd.infected {
+						result = 1
+					}
+				}
+				done <- result
+			}
+		}(node)
+	}
+
+	runPhase := func(phase int) int {
+		for _, nd := range nodes {
+			nd.cmd <- phase
+		}
+		total := 0
+		for i := 0; i < n; i++ {
+			total += <-done
+		}
+		return total
+	}
+
+	rounds := 0
+	messages := 0
+	infectedCount := 1
+
+	for infectedCount < n {
+		rounds++
+		messages += runPhase(sendPhase)
+		infectedCount = runPhase(receivePhase)
+	}
+
+	for _, nd := range nodes {
+		close(nd.cmd)
+	}
+
+	fmt.Println(rounds)
+	fmt.Println(messages)
+}
